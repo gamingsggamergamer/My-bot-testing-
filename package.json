@@ -1,0 +1,9 @@
+{
+  "name": "discord-bot",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "express": "^4.21.0",
+    "discord-interactions": "^4.1.0"
+  }
+}

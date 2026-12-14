@@ -1,3 +1,4 @@
+import { pocket } from "./pocket.js";
 import express from "express";
 import { verifyKey, InteractionType, InteractionResponseType } from "discord-interactions";
 
@@ -13,7 +14,9 @@ const redis = async (...cmd) => {
     headers: { Authorization: `Bearer ${RTOKEN}` },
     body: JSON.stringify(cmd),
   });
-  return (await r.json()).result;
+  const data = await r.json();
+  if (!r.ok || data.error) throw Error('Redis request failed');
+  return data.result;
 };
 
 const dc = (path, method = "GET", body, reason) =>
@@ -52,6 +55,7 @@ const admin = (name, description, options = []) => ({
 });
 
 const commands = [
+  { name: "getkey", description: "Get a private PocketDesktop activation code", dm_permission: false },
   { name: "echo", description: "Says hey to you" },
   admin("setlogs", "Set the logs channel", [ch("channel", "Logs channel")]),
   admin("embed", "Send an embed to a channel", [
@@ -83,9 +87,11 @@ const commands = [
 ];
 
 // ---- slash commands ----
+const issuePocketKey = pocket(app, express.json, redis, dc, reply);
 const handleCommand = async (i, res) => {
   const n = i.data.name;
   const user = i.member?.user ?? i.user;
+  if (n === "getkey") return issuePocketKey(i, res);
   if (n === "echo") return res.json({ type: 4, data: { content: `Hey <@${user.id}>` } });
 
   const g = i.guild_id;

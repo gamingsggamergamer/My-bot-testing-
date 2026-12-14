@@ -57,4 +57,4 @@ export function pocket(app, json, redis, dc, reply) {
     if (await redis('SET','pd:code:'+hash(key),user,'EX',600)!=='OK') throw Error('Could not issue code');
     return send('Enter this one-time code within 10 minutes. Keep it private.\n`PD-'+key.match(/.{4}/g).join('-')+'`');
   };
-                                  }
+}

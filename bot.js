@@ -2,7 +2,7 @@ import { Client, GatewayIntentBits, AuditLogEvent, PermissionFlagsBits } from "d
 
 const RURL = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
 const RTOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
-const API_KEY_AI = process.env.API_KEY_AI || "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";
+const API_KEY_AI = process.env.API_KEY_AI;
 const AI_URL = "https://openrouter.ai/api/v1/chat/completions";
 const AI_MODEL = "nvidia/nemotron-3.5-super-vl:free";
 const AI_SYSTEM_PROMPT = [
@@ -124,8 +124,11 @@ async function isTicketChannel(msg) {
 }
 
 async function askAI(messages) {
-  const apiKey = API_KEY_AI;
-  if (!apiKey) return null;
+  const apiKey = API_KEY_AI?.trim();
+  if (!apiKey) {
+    console.error("AI helper: API_KEY_AI is missing");
+    return "API_KEY_AI is missing on this host.";
+  }
   const r = await fetch(AI_URL, {
     method: "POST",
     headers: {
@@ -135,16 +138,19 @@ async function askAI(messages) {
     body: JSON.stringify({
       model: AI_MODEL,
       messages: [{ role: "system", content: AI_SYSTEM_PROMPT }, ...messages],
-      max_tokens: 600,
+      reasoning: { enabled: false },
+      max_tokens: 1000,
     }),
   });
   const data = await r.json().catch(() => ({}));
   if (!r.ok) {
-    console.error("AI API error:", r.status, data);
-    return null;
+    console.error("AI API error:", r.status, JSON.stringify(data));
+    return `API Error ${r.status}: ${data?.error?.message || "unknown"}`;
   }
   const text = data.choices?.[0]?.message?.content;
-  return typeof text === "string" && text.trim() ? text.trim() : null;
+  if (typeof text === "string" && text.trim()) return text.trim();
+  console.error("AI helper: empty reply:", JSON.stringify(data));
+  return "Empty reply from model.";
 }
 
 client.on("messageCreate", async (msg) => {

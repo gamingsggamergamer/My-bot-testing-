@@ -1,11 +1,17 @@
 import { randomBytes, createHash } from 'node:crypto';
 const hash = value => createHash('sha256').update(value).digest('hex');
 const range = 900000;
+const THREE_WEEKS = 21 * 864e5;
 const bind = `
 if redis.call('GET',KEYS[1]) ~= ARGV[1] then return 0 end
 local device=redis.call('GET',KEYS[2])
 if device and device ~= ARGV[2] then return -1 end
 redis.call('SET',KEYS[2],ARGV[2]); redis.call('SET',KEYS[3],ARGV[3]); redis.call('DEL',KEYS[1]); return 1`;
+const issueOnce = `
+if redis.call('EXISTS',KEYS[1]) == 1 or redis.call('EXISTS',KEYS[2]) == 1 then return 0 end
+redis.call('SET',KEYS[1],'1')
+redis.call('SET',KEYS[3],ARGV[1],'EX',600)
+return 1`;
 export function pocket(app, json, redis, dc, reply) {
   const guild = process.env.POCKET_GUILD_ID || '1565992626740535316';
   async function limit(id, maximum) {
@@ -49,9 +55,15 @@ export function pocket(app, json, redis, dc, reply) {
     const send=description=>reply(res,{title:'PocketDesktop',description,color:0x2478ed});
     if (!guild || interaction.guild_id!==guild || !interaction.member?.user) return send('Use /getkey in the PocketDesktop server.');
     const user=interaction.member.user.id;
+    const createdAt=Number((BigInt(user)>>22n)+1420070400000n);
+    if (Date.now()-createdAt<THREE_WEEKS) {
+      return send('Your Discord account must be at least 3 weeks old to generate a key.');
+    }
     if (await limit('key:'+user,3)) return send('Try again in a minute.');
     const key=randomBytes(16).toString('hex').toUpperCase();
-    if (await redis('SET','pd:code:'+hash(key),user,'EX',600)!=='OK') throw Error('Could not issue code');
+    const issued=await redis('EVAL',issueOnce,3,'pd:issued:'+user,'pd:device:'+user,'pd:code:'+hash(key),user);
+    if (issued===0) return send('You have already generated your key. Each user can only generate a key once.');
+    if (issued!==1) throw Error('Could not issue code');
     return send('Enter this one-time code within 10 minutes. Keep it private.\n`PD-'+key.match(/.{4}/g).join('-')+'`');
   };
 }

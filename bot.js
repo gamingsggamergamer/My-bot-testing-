@@ -2,7 +2,7 @@ import { Client, GatewayIntentBits, AuditLogEvent, PermissionFlagsBits } from "d
 
 const RURL = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
 const RTOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
-const API_KEY_AI = process.env.API_KEY_AI || "Sk-or-v1-38a510002c91d7aeb4624f224780fe8cb34a11bbf6b2c36cf0bc955bc8afdaca";
+const API_KEY_AI = process.env.API_KEY_AI || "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";
 const AI_URL = "https://openrouter.ai/api/v1/chat/completions";
 const AI_MODEL = "nvidia/nemotron-3.5-super-vl:free";
 const AI_SYSTEM_PROMPT = [

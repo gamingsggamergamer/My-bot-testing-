@@ -48,9 +48,6 @@ export function pocket(app, json, redis, dc, reply) {
   return async (interaction,res) => {
     const send=description=>reply(res,{title:'PocketDesktop',description,color:0x2478ed});
     if (!guild || interaction.guild_id!==guild || !interaction.member?.user) return send('Use /getkey in the PocketDesktop server.');
-    if (!(BigInt(interaction.member.permissions ?? 0) & 8n)) {
-      return res.json({type:4,data:{flags:64,content:'sorey bro, not for you.'}});
-    }
     const user=interaction.member.user.id;
     if (await limit('key:'+user,3)) return send('Try again in a minute.');
     const key=randomBytes(16).toString('hex').toUpperCase();
